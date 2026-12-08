@@ -70,4 +70,32 @@ describe('Layout', () => {
     expect(alert).toHaveTextContent('系统正在升级数据')
     expect(within(alert).getByRole('button', { name: '重试' })).toBeInTheDocument()
   })
+
+  it('AC-1 footer shows the first 7 chars of the build sha', async () => {
+    mockApi({
+      ...base,
+      'GET /api/me': { body: meAs('field') },
+      'GET /api/version': { body: { sha: '6109dd8230807cf1' } },
+    })
+    renderApp('/reports')
+    const footer = await screen.findByRole('contentinfo')
+    await waitFor(() => expect(footer).toHaveTextContent('版本 6109dd8'))
+    expect(footer).not.toHaveTextContent('6109dd82')
+  })
+
+  it('AC-2 footer hides the version and shows no error when the request fails', async () => {
+    const { calls } = mockApi({
+      ...base,
+      'GET /api/me': { body: meAs('field') },
+      'GET /api/version': apiError(500, 'internal'),
+    })
+    renderApp('/reports')
+    await screen.findByRole('heading', { name: '日报台账' })
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/version')).toBe(true))
+    // Give the failed query a chance to settle (and to retry, if it wrongly would).
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.getByRole('contentinfo')).not.toHaveTextContent('版本')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(calls.filter((c) => c.path === '/api/version')).toHaveLength(1)
+  })
 })

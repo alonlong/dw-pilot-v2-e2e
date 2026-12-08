@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Me } from '@/api'
 import { Button, cn } from '@/ui'
 import { canViewSummary, meKey, roleLabel } from './auth'
@@ -23,6 +23,8 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
       void navigate('/login', { replace: true })
     },
   })
+  // The build never changes under a running tab; a failed lookup just leaves the footer blank.
+  const version = useQuery({ queryKey: ['version'], queryFn: api.version, staleTime: Infinity, retry: false })
 
   return (
     <div className="min-h-screen">
@@ -63,6 +65,9 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-6">{children}</main>
+      <footer className="mx-auto max-w-6xl px-6 py-4 text-xs text-muted">
+        {version.isSuccess && `版本 ${version.data.sha.slice(0, 7)}`}
+      </footer>
     </div>
   )
 }
