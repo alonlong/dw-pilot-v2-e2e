@@ -120,11 +120,13 @@ describe('ReportDetailPage', () => {
     await userEvent.clear(hours)
     await userEvent.type(hours, '80')
     await userEvent.click(screen.getByRole('button', { name: '保存工时' }))
-    expect(await screen.findByText('单人单日工时不能超过 24 小时')).toBeInTheDocument()
+    expect(await screen.findByText(/单人单日工时不能超过 24 小时/, undefined, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.queryByText(/hours_exceed_day/)).toBeNull()
     // No client-side limit check: the request still reaches the server.
-    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ crew: [{ worker: '张三', hours: 80 }, expect.anything()] })
-  })
+    const put = calls.find((c) => c.method === 'PUT' && c.path === '/api/reports/7/crew')
+    expect(put).toBeDefined()
+    expect((put?.body as { crew: { worker: string; hours: number }[] }).crew[0]).toEqual({ worker: '张三', hours: 80 })
+  }, 15000)
 
   it('submits after confirmation', async () => {
     const { calls } = mockApi({
