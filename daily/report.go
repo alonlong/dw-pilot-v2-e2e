@@ -18,7 +18,7 @@ var (
 	// ErrNegativeHours 表示工时为负数。
 	ErrNegativeHours = errors.New("daily: crew hours must not be negative")
 	// ErrHoursExceedDay 表示单名工人的工时超过 MaxDayHours。
-	ErrHoursExceedDay = errors.New("daily: crew hours must not exceed 24 per day")
+	ErrHoursExceedDay = fmt.Errorf("daily: crew hours must not exceed %v per day", MaxDayHours)
 	// ErrEmptyNote 表示备注内容为空。
 	ErrEmptyNote = errors.New("daily: note must not be empty")
 	// ErrNoteTooLong 表示备注超过 MaxNoteRunes 个字符。
@@ -77,12 +77,21 @@ func (r *Report) Lock() {
 
 // Update 用 crew 中的工时覆盖对应工人的工时；工时为负数时返回 ErrNegativeHours，
 // 超过 MaxDayHours 时返回 ErrHoursExceedDay，两种情况都不做任何修改。
+// 先检查全部工人有无负数，再检查有无超限，所以两者并存时固定返回 ErrNegativeHours；
+// 同类错误按工人姓名排序取第一个，错误信息稳定。
 func (r *Report) Update(crew map[string]float64) error {
-	for name, h := range crew {
-		if h < 0 {
+	names := make([]string, 0, len(crew))
+	for name := range crew {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if h := crew[name]; h < 0 {
 			return fmt.Errorf("%w: %s=%v", ErrNegativeHours, name, h)
 		}
-		if h > MaxDayHours {
+	}
+	for _, name := range names {
+		if h := crew[name]; h > MaxDayHours {
 			return fmt.Errorf("%w: %s=%v", ErrHoursExceedDay, name, h)
 		}
 	}

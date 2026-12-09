@@ -118,6 +118,40 @@ func TestUpdate_AC2(t *testing.T) {
 	}
 }
 
+// TestUpdate_AC2_NegativeFirst：负数与超限并存时固定返回 ErrNegativeHours，且原有工时不变。
+func TestUpdate_AC2_NegativeFirst(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+	}{
+		{"negative before exceed by name", map[string]float64{"甲": -1, "乙": 80}},
+		{"exceed before negative by name", map[string]float64{"甲": 80, "乙": -1}},
+		{"many workers mixed", map[string]float64{"甲": 25, "乙": 8, "丙": 30, "丁": -0.5, "戊": 100}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// map 遍历顺序随机，重复多次确认结果稳定。
+			for i := 0; i < 50; i++ {
+				r := NewReport("J1", day(10, 1, 0))
+				if err := r.Update(map[string]float64{"甲": 6, "丙": 7.5}); err != nil {
+					t.Fatalf("initial Update: %v", err)
+				}
+				before := map[string]float64{"甲": 6, "丙": 7.5}
+				err := r.Update(tt.crew)
+				if !errors.Is(err, ErrNegativeHours) {
+					t.Fatalf("Update err = %v, want ErrNegativeHours", err)
+				}
+				if errors.Is(err, ErrHoursExceedDay) {
+					t.Fatalf("Update err = %v, must not be ErrHoursExceedDay", err)
+				}
+				if !reflect.DeepEqual(r.Crew, before) {
+					t.Fatalf("Crew = %v, want unchanged %v", r.Crew, before)
+				}
+			}
+		})
+	}
+}
+
 func TestAppendNote(t *testing.T) {
 	tests := []struct {
 		name   string

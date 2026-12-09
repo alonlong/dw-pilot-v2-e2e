@@ -509,6 +509,7 @@ func TestReportFlow(t *testing.T) {
 		{"新建：不是 JSON", "field", "POST", "/api/reports", "not json", time.Time{}, 400, "bad_request", nil},
 		{"工时为负", "field", "PUT", "", map[string]any{"crew": []map[string]any{{"worker": "张三", "hours": -1}}}, time.Time{}, 422, "negative_hours", nil},
 		{"工时超过 24", "field", "PUT", "", map[string]any{"crew": []map[string]any{{"worker": "张三", "hours": 24.01}}}, time.Time{}, 422, "hours_exceed_day", nil},
+		{"工时为负且超过 24", "field", "PUT", "", map[string]any{"crew": []map[string]any{{"worker": "甲", "hours": 80}, {"worker": "乙", "hours": -1}}}, time.Time{}, 422, "negative_hours", nil},
 		{"工人姓名为空", "field", "PUT", "", map[string]any{"crew": []map[string]any{{"worker": "  ", "hours": 1}}}, time.Time{}, 400, "bad_request", nil},
 		{"工人重复", "field", "PUT", "", map[string]any{"crew": []map[string]any{{"worker": "甲", "hours": 1}, {"worker": " 甲 ", "hours": 2}}}, time.Time{}, 400, "bad_request", nil},
 		{"缺 crew", "field", "PUT", "", map[string]any{}, time.Time{}, 400, "bad_request", nil},
