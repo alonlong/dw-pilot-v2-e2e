@@ -192,6 +192,9 @@ func TestAppendNoteValidation(t *testing.T) {
 		{"tabs and newlines", " \t\n", ErrEmptyNote, 0},
 		{"500 chinese chars ok", strings.Repeat("字", 500), nil, 1},
 		{"501 chinese chars too long", strings.Repeat("字", 501), ErrNoteTooLong, 0},
+		// 长度按原文计算：原文 501 字，去空白后 500 字，仍然超长。
+		{"500 chinese chars plus trailing space too long", strings.Repeat("字", 500) + " ", ErrNoteTooLong, 0},
+		{"ideographic space and crlf", ideoSpace + cr + "\n", ErrEmptyNote, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -202,6 +205,57 @@ func TestAppendNoteValidation(t *testing.T) {
 			}
 			if len(r.Notes) != tt.wantLen {
 				t.Fatalf("len(Notes) = %d, want %d", len(r.Notes), tt.wantLen)
+			}
+		})
+	}
+}
+
+// 测试里用到的不可见字符，在代码里构造，避免源码中出现难以分辨的字符。
+var (
+	ideoSpace = string(rune(0x3000)) // 全角空格
+	nbsp      = string(rune(0x00a0)) // 不换行空格
+	zwsp      = string(rune(0x200b)) // 零宽空格
+	cr        = string(rune(0x000d)) // 回车
+)
+
+// TestAppendNote_AC1：追加的备注去掉首尾空白后保存；零宽字符不算空白。
+func TestAppendNote_AC1(t *testing.T) {
+	tests := []struct {
+		name, note, want string
+	}{
+		{"ideographic space and crlf", ideoSpace + "现场停电两小时" + cr + "\n", "现场停电两小时"},
+		{"tab nbsp and space", "\t" + nbsp + "备注 ", "备注"},
+		{"zero width space kept", zwsp + "备注", zwsp + "备注"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.AppendNote(tt.note); err != nil {
+				t.Fatalf("AppendNote(%q): %v", tt.note, err)
+			}
+			if got := r.Notes[len(r.Notes)-1]; got != tt.want {
+				t.Fatalf("last note = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestAppendNote_AC2：只去首尾空白，备注中间的空白和换行保留。
+func TestAppendNote_AC2(t *testing.T) {
+	tests := []struct {
+		name, note, want string
+	}{
+		{"inner newline kept", "  第一行\n第二行  ", "第一行\n第二行"},
+		{"inner ideographic space and crlf kept", "甲" + ideoSpace + "乙" + cr + "\n丙", "甲" + ideoSpace + "乙" + cr + "\n丙"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.AppendNote(tt.note); err != nil {
+				t.Fatalf("AppendNote(%q): %v", tt.note, err)
+			}
+			if got := r.Notes[len(r.Notes)-1]; got != tt.want {
+				t.Fatalf("last note = %q, want %q", got, tt.want)
 			}
 		})
 	}
