@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Me } from '@/api'
 import { Button, cn } from '@/ui'
 import { canViewSummary, meKey, roleLabel } from './auth'
@@ -14,6 +14,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const version = useQuery({ queryKey: ['version'], queryFn: api.version, retry: false, staleTime: Infinity })
   const logout = useMutation({
     mutationFn: api.logout,
     // Signed out either way: a failed logout still leaves this tab with nothing to show.
@@ -63,6 +64,12 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-6">{children}</main>
+      <footer className="border-t border-border">
+        {/* A failed version lookup just leaves the footer empty: no error, no retry. */}
+        <div className="mx-auto max-w-6xl px-6 py-3 text-sm text-muted">
+          {version.data && `版本 ${version.data.slice(0, 7)}`}
+        </div>
+      </footer>
     </div>
   )
 }

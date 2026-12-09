@@ -72,6 +72,7 @@ function query(params: Record<string, string | undefined>): string {
 }
 
 export const api = {
+  version: () => request<{ sha: string }>('GET', '/api/version').then((r) => r.sha),
   login: (email: string, password: string) => request<Me>('POST', '/api/login', { email, password }),
   logout: () => request<void>('POST', '/api/logout'),
   me: () => request<Me>('GET', '/api/me'),
