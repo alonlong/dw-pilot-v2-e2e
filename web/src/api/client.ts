@@ -87,4 +87,5 @@ export const api = {
   addNote: (id: number, body: string) => request<ReportDetail>('POST', `/api/reports/${id}/notes`, { body }),
   summary: (r: DateRange = {}) =>
     request<{ rows: SummaryRow[] }>('GET', `/api/summary${query({ from: r.from, to: r.to })}`).then((x) => x.rows),
+  version: () => request<{ sha: string }>('GET', '/api/version').then((r) => r.sha),
 }
