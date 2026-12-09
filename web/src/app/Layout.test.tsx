@@ -1,8 +1,12 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import type { Role } from '@/api'
 import { apiError, jobs, meAs, mockApi, renderApp } from '@/test/utils'
+import { AppRoutes } from './AppRoutes'
+import { createQueryClient } from './queryClient'
 
 const base = {
   'GET /api/jobs': { body: { jobs } },
@@ -69,5 +73,39 @@ describe('Layout', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('系统正在升级数据')
     expect(within(alert).getByRole('button', { name: '重试' })).toBeInTheDocument()
+  })
+
+  it('AC-1 footer shows the first 7 chars of the build sha', async () => {
+    mockApi({
+      ...base,
+      'GET /api/me': { body: meAs('field') },
+      'GET /api/version': { body: { sha: '6109dd8230807cf1' } },
+    })
+    renderApp('/')
+    const footer = await screen.findByRole('contentinfo')
+    expect(await within(footer).findByText('版本 6109dd8')).toBeInTheDocument()
+    expect(footer.textContent).not.toContain('6109dd82')
+  })
+
+  it('AC-2 footer hides the version and shows no error when the request fails', async () => {
+    const { calls } = mockApi({
+      ...base,
+      'GET /api/me': { body: meAs('field') },
+      'GET /api/version': apiError(500, 'internal'),
+    })
+    // Default client (retries enabled) to prove the version query itself does not retry.
+    const queryClient = createQueryClient()
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/']}>
+          <AppRoutes />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await screen.findByRole('banner')
+    await waitFor(() => expect(queryClient.getQueryState(['version'])?.status).toBe('error'))
+    expect(screen.getByRole('contentinfo').textContent).not.toContain('版本')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(calls.filter((c) => c.path === '/api/version')).toHaveLength(1)
   })
 })

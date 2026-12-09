@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Me } from '@/api'
 import { Button, cn } from '@/ui'
 import { canViewSummary, meKey, roleLabel } from './auth'
@@ -23,6 +23,9 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
       void navigate('/login', { replace: true })
     },
   })
+  // Best effort: a failed version check leaves the footer empty, with no retry and no error.
+  const version = useQuery({ queryKey: ['version'], queryFn: api.version, retry: false, staleTime: Infinity })
+  const sha = version.data?.sha
 
   return (
     <div className="min-h-screen">
@@ -63,6 +66,9 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-6">{children}</main>
+      <footer className="mx-auto max-w-6xl px-6 py-4 text-xs text-muted">
+        {sha && `版本 ${sha.slice(0, 7)}`}
+      </footer>
     </div>
   )
 }
