@@ -17,6 +17,8 @@ var (
 	ErrAlreadySubmitted = errors.New("daily: report already submitted")
 	// ErrNegativeHours 表示工时为负数。
 	ErrNegativeHours = errors.New("daily: crew hours must not be negative")
+	// ErrHoursExceedDay 表示单名工人的工时超过 MaxDayHours。
+	ErrHoursExceedDay = errors.New("daily: crew hours must not exceed 24 per day")
 	// ErrEmptyNote 表示备注内容为空。
 	ErrEmptyNote = errors.New("daily: note must not be empty")
 	// ErrNoteTooLong 表示备注超过 MaxNoteRunes 个字符。
@@ -25,6 +27,9 @@ var (
 
 // MaxNoteRunes 是单条备注允许的最大字符（rune）数。
 const MaxNoteRunes = 500
+
+// MaxDayHours 是单名工人在一份日报中的工时上限，单位小时。
+const MaxDayHours = 24
 
 // Report 是某个工地（JobID）在某个业务日期的一份日报。
 type Report struct {
@@ -70,11 +75,15 @@ func (r *Report) Lock() {
 	r.Locked = true
 }
 
-// Update 用 crew 中的工时覆盖对应工人的工时；工时为负数时返回 ErrNegativeHours，且不做任何修改。
+// Update 用 crew 中的工时覆盖对应工人的工时；工时为负数时返回 ErrNegativeHours，
+// 超过 MaxDayHours 时返回 ErrHoursExceedDay，两种情况都不做任何修改。
 func (r *Report) Update(crew map[string]float64) error {
 	for name, h := range crew {
 		if h < 0 {
 			return fmt.Errorf("%w: %s=%v", ErrNegativeHours, name, h)
+		}
+		if h > MaxDayHours {
+			return fmt.Errorf("%w: %s=%v", ErrHoursExceedDay, name, h)
 		}
 	}
 	if r.Crew == nil {

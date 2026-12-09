@@ -12,6 +12,7 @@ const messages: Record<ErrorCode | 'network' | 'unknown', string> = {
   already_submitted: '这份日报已经提交过，不能重复提交。',
   locked: '这份日报已锁定，不能再修改工时或提交。',
   negative_hours: '工时不能为负数。',
+  hours_exceed_day: '单人单日工时不能超过 24 小时。',
   empty_note: '备注不能为空。',
   note_too_long: '备注不能超过 500 个字。',
   tenant_outdated: '系统正在升级数据，请稍后再试。',

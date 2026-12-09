@@ -64,6 +64,60 @@ func TestUpdateUnlocked(t *testing.T) {
 	}
 }
 
+// TestUpdate_AC1：单人单日工时不超过 MaxDayHours 时可以保存，24 小时本身也可以。
+func TestUpdate_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+		want float64
+	}{
+		{"exactly 24 hours", map[string]float64{"张三": 24}, 24},
+		{"zero hours", map[string]float64{"张三": 0}, 0},
+		{"several workers at 24", map[string]float64{"甲": 24, "乙": 24}, 48},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatalf("Update err = %v, want nil", err)
+			}
+			if !reflect.DeepEqual(r.Crew, tt.crew) {
+				t.Fatalf("Crew = %v, want %v", r.Crew, tt.crew)
+			}
+			if got := r.TotalHours(); got != tt.want {
+				t.Fatalf("TotalHours = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestUpdate_AC2：任一工人工时超过 MaxDayHours 时返回 ErrHoursExceedDay，且原有工时不变。
+func TestUpdate_AC2(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+	}{
+		{"single worker 24.01", map[string]float64{"张三": 24.01}},
+		{"one of several over limit", map[string]float64{"甲": 8, "乙": 80}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(map[string]float64{"甲": 6, "丙": 7.5}); err != nil {
+				t.Fatalf("initial Update: %v", err)
+			}
+			before := map[string]float64{"甲": 6, "丙": 7.5}
+			err := r.Update(tt.crew)
+			if !errors.Is(err, ErrHoursExceedDay) {
+				t.Fatalf("Update err = %v, want ErrHoursExceedDay", err)
+			}
+			if !reflect.DeepEqual(r.Crew, before) {
+				t.Fatalf("Crew = %v, want unchanged %v", r.Crew, before)
+			}
+		})
+	}
+}
+
 func TestAppendNote(t *testing.T) {
 	tests := []struct {
 		name   string

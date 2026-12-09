@@ -508,6 +508,7 @@ func TestReportFlow(t *testing.T) {
 		{"新建：请求体过大", "field", "POST", "/api/reports", `{"jobId":"` + strings.Repeat("x", 70*1024) + `"}`, time.Time{}, 413, "bad_request", nil},
 		{"新建：不是 JSON", "field", "POST", "/api/reports", "not json", time.Time{}, 400, "bad_request", nil},
 		{"工时为负", "field", "PUT", "", map[string]any{"crew": []map[string]any{{"worker": "张三", "hours": -1}}}, time.Time{}, 422, "negative_hours", nil},
+		{"工时超过 24", "field", "PUT", "", map[string]any{"crew": []map[string]any{{"worker": "张三", "hours": 24.01}}}, time.Time{}, 422, "hours_exceed_day", nil},
 		{"工人姓名为空", "field", "PUT", "", map[string]any{"crew": []map[string]any{{"worker": "  ", "hours": 1}}}, time.Time{}, 400, "bad_request", nil},
 		{"工人重复", "field", "PUT", "", map[string]any{"crew": []map[string]any{{"worker": "甲", "hours": 1}, {"worker": " 甲 ", "hours": 2}}}, time.Time{}, 400, "bad_request", nil},
 		{"缺 crew", "field", "PUT", "", map[string]any{}, time.Time{}, 400, "bad_request", nil},
@@ -592,6 +593,87 @@ func TestReportFlow(t *testing.T) {
 			t.Errorf("body = %s", rec.Body)
 		}
 	})
+}
+
+// TestSaveCrew_AC1：单人单日工时为 24 时保存成功，读回的工时为 24；无权编辑的角色仍被拒绝。
+func TestSaveCrew_AC1(t *testing.T) {
+	pool := testdb.Pool(t)
+	testdb.Seed(t, slotA)
+	v := newEnv(t, pool)
+	cks := v.loginAll(slotA)
+	body := map[string]any{"crew": []map[string]any{{"worker": "张三", "hours": 24}}}
+	// 9、10 都是未提交、未锁定的日报；每个允许的角色各用一份。
+	tests := []struct {
+		role     string
+		id       int
+		wantCode int
+		wantErr  string
+	}{
+		{"field", 10, 200, ""},
+		{"admin", 9, 200, ""},
+		{"finance", 9, 403, "forbidden"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.role, func(t *testing.T) {
+			p := fmt.Sprintf("/api/reports/%d", tt.id)
+			rec := v.do("PUT", p+"/crew", body, cks[tt.role])
+			if rec.Code != tt.wantCode {
+				t.Fatalf("PUT = %d, want %d：%s", rec.Code, tt.wantCode, rec.Body)
+			}
+			if tt.wantErr != "" {
+				if got := errCode(t, rec); got != tt.wantErr {
+					t.Errorf("code = %q, want %q", got, tt.wantErr)
+				}
+				return
+			}
+			rec = v.do("GET", p, nil, cks[tt.role])
+			d := decodeJSON[detail](t, rec)
+			if len(d.Crew) != 1 || d.Crew[0].Worker != "张三" || d.Crew[0].Hours != 24 || d.TotalHours != 24 {
+				t.Errorf("crew = %+v, total = %v", d.Crew, d.TotalHours)
+			}
+		})
+	}
+}
+
+// TestSaveCrew_AC2：单人单日工时超过 24 时返回 422 hours_exceed_day，日报保持原样。
+func TestSaveCrew_AC2(t *testing.T) {
+	pool := testdb.Pool(t)
+	testdb.Seed(t, slotA)
+	v := newEnv(t, pool)
+	cks := v.loginAll(slotA)
+	tests := []struct {
+		name string
+		role string
+		id   int
+		crew []map[string]any
+	}{
+		{"单人 24.01", "field", 10, []map[string]any{{"worker": "张三", "hours": 24.01}}},
+		{"多人中一人超限", "admin", 9, []map[string]any{{"worker": "甲", "hours": 8}, {"worker": "乙", "hours": 80}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := fmt.Sprintf("/api/reports/%d", tt.id)
+			// 先存一份合法工时，确保拒绝的请求确实没有改动非空的原有数据。
+			if rec := v.do("PUT", p+"/crew", map[string]any{"crew": []map[string]any{{"worker": "丙", "hours": 7.5}}}, cks[tt.role]); rec.Code != 200 {
+				t.Fatalf("准备数据 = %d %s", rec.Code, rec.Body)
+			}
+			before := decodeJSON[detail](t, v.do("GET", p, nil, cks[tt.role]))
+			rec := v.do("PUT", p+"/crew", map[string]any{"crew": tt.crew}, cks[tt.role])
+			if rec.Code != http.StatusUnprocessableEntity {
+				t.Fatalf("PUT = %d, want 422：%s", rec.Code, rec.Body)
+			}
+			if got := errCode(t, rec); got != "hours_exceed_day" {
+				t.Errorf("code = %q, want hours_exceed_day", got)
+			}
+			if !strings.Contains(rec.Body.String(), "单人单日工时不能超过 24 小时") {
+				t.Errorf("body = %s", rec.Body)
+			}
+			after := decodeJSON[detail](t, v.do("GET", p, nil, cks[tt.role]))
+			if fmt.Sprint(after.Crew) != fmt.Sprint(before.Crew) || after.TotalHours != before.TotalHours {
+				t.Errorf("被拒绝的保存改了日报：before = %+v/%v, after = %+v/%v", before.Crew, before.TotalHours, after.Crew, after.TotalHours)
+			}
+		})
+	}
 }
 
 // TestTenantIsolation：一个租户的用户读不到、改不了另一个租户的日报。

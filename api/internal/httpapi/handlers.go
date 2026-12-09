@@ -154,6 +154,12 @@ func dailyError(err error) error {
 			msg += "：" + detail
 		}
 		return newError(http.StatusUnprocessableEntity, "negative_hours", msg)
+	case errors.Is(err, daily.ErrHoursExceedDay):
+		msg := fmt.Sprintf("单人单日工时不能超过 %v 小时", daily.MaxDayHours)
+		if detail := strings.TrimPrefix(err.Error(), daily.ErrHoursExceedDay.Error()+": "); detail != err.Error() {
+			msg += "：" + detail
+		}
+		return newError(http.StatusUnprocessableEntity, "hours_exceed_day", msg)
 	case errors.Is(err, daily.ErrEmptyNote):
 		return newError(http.StatusUnprocessableEntity, "empty_note", "备注不能为空")
 	case errors.Is(err, daily.ErrNoteTooLong):

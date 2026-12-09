@@ -113,6 +113,19 @@ describe('ReportDetailPage', () => {
     expect(await screen.findByText('这份日报已锁定，不能再修改工时或提交。')).toBeInTheDocument()
   })
 
+  it('AC-3 shows a Chinese message when hours exceed 24 per day', async () => {
+    const { calls } = mockApi({ ...routes('field'), 'PUT /api/reports/7/crew': apiError(422, 'hours_exceed_day') })
+    renderApp('/reports/7')
+    const hours = await screen.findByRole('spinbutton', { name: '第 1 行工时' })
+    await userEvent.clear(hours)
+    await userEvent.type(hours, '80')
+    await userEvent.click(screen.getByRole('button', { name: '保存工时' }))
+    expect(await screen.findByText(/单人单日工时不能超过 24 小时/)).toBeInTheDocument()
+    expect(screen.queryByText(/hours_exceed_day/)).toBeNull()
+    // No client-side limit check: the request still reaches the server.
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ crew: [{ worker: '张三', hours: 80 }, expect.anything()] })
+  })
+
   it('submits after confirmation', async () => {
     const { calls } = mockApi({
       ...routes('field'),
