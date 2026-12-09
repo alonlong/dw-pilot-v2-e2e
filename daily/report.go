@@ -106,14 +106,17 @@ func (r *Report) Update(crew map[string]float64) error {
 
 // AppendNote 在日报末尾追加一条备注；空白备注返回 ErrEmptyNote，
 // 超过 MaxNoteRunes 个字符（rune）返回 ErrNoteTooLong。
+// 保存的是按 strings.TrimSpace 去掉首尾空白后的备注，中间的空白和换行保留；
+// 长度上限仍按提交的原文判断。
 func (r *Report) AppendNote(note string) error {
-	if strings.TrimSpace(note) == "" {
+	trimmed := strings.TrimSpace(note)
+	if trimmed == "" {
 		return ErrEmptyNote
 	}
 	if utf8.RuneCountInString(note) > MaxNoteRunes {
 		return ErrNoteTooLong
 	}
-	r.Notes = append(r.Notes, note)
+	r.Notes = append(r.Notes, trimmed)
 	return nil
 }
 

@@ -677,6 +677,78 @@ func TestSaveCrew_AC2(t *testing.T) {
 	}
 }
 
+// noteTestCase 是追加备注测试的一个用例：角色对哪份日报追加什么备注，期望的状态码、错误码和读回的备注。
+type noteTestCase struct {
+	name     string
+	role     string
+	id       int
+	body     string
+	wantCode int
+	wantErr  string
+	wantNote string
+}
+
+// runNoteCases 对每个用例 POST 备注；成功时读回详情，断言只有一条备注且内容为 wantNote；
+// 422 时断言详情里仍没有备注。用例里的日报在快照中都没有备注。
+func runNoteCases(t *testing.T, v *env, cks map[string]*http.Cookie, tests []noteTestCase) {
+	t.Helper()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := fmt.Sprintf("/api/reports/%d", tt.id)
+			rec := v.do("POST", p+"/notes", map[string]string{"body": tt.body}, cks[tt.role])
+			if rec.Code != tt.wantCode {
+				t.Fatalf("POST = %d, want %d：%s", rec.Code, tt.wantCode, rec.Body)
+			}
+			if tt.wantErr != "" {
+				if got := errCode(t, rec); got != tt.wantErr {
+					t.Errorf("code = %q, want %q", got, tt.wantErr)
+				}
+				if tt.wantCode == http.StatusForbidden {
+					return
+				}
+				if d := decodeJSON[detail](t, v.do("GET", p, nil, cks[tt.role])); len(d.Notes) != 0 {
+					t.Errorf("被拒绝的备注保存了：notes = %+v", d.Notes)
+				}
+				return
+			}
+			d := decodeJSON[detail](t, v.do("GET", p, nil, cks[tt.role]))
+			if len(d.Notes) != 1 || d.Notes[0].Body != tt.wantNote {
+				t.Errorf("notes = %+v, want [%q]", d.Notes, tt.wantNote)
+			}
+		})
+	}
+}
+
+// TestAddNote_AC1：追加的备注去掉首尾空白后保存；长度上限仍按原文判断；无权的角色被拒绝。
+func TestAddNote_AC1(t *testing.T) {
+	pool := testdb.Pool(t)
+	testdb.Seed(t, slotA)
+	v := newEnv(t, pool)
+	cks := v.loginAll(slotA)
+	note := string(rune(0x3000)) + "现场停电两小时" + string(rune(0x000d)) + "\n"
+	long := " " + strings.Repeat("字", 500) + " "
+	// 9、10、11、13 在快照中都没有备注；每个允许的角色各用一份。
+	runNoteCases(t, v, cks, []noteTestCase{
+		{"field", "field", 9, note, 201, "", "现场停电两小时"},
+		{"manager", "manager", 10, note, 201, "", "现场停电两小时"},
+		{"admin", "admin", 11, note, 201, "", "现场停电两小时"},
+		{"finance", "finance", 13, note, 403, "forbidden", ""},
+		{"原文超长", "field", 13, long, 422, "note_too_long", ""},
+	})
+}
+
+// TestAddNote_AC2：备注中间的空白和换行保留，只去首尾；无权的角色被拒绝。
+func TestAddNote_AC2(t *testing.T) {
+	pool := testdb.Pool(t)
+	testdb.Seed(t, slotA)
+	v := newEnv(t, pool)
+	cks := v.loginAll(slotA)
+	runNoteCases(t, v, cks, []noteTestCase{
+		{"field", "field", 10, "  第一行\n第二行  ", 201, "", "第一行\n第二行"},
+		{"finance", "finance", 9, "  第一行\n第二行  ", 403, "forbidden", ""},
+	})
+}
+
 // TestTenantIsolation：一个租户的用户读不到、改不了另一个租户的日报。
 func TestTenantIsolation(t *testing.T) {
 	pool := testdb.Pool(t)
