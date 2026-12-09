@@ -64,6 +64,94 @@ func TestUpdateUnlocked(t *testing.T) {
 	}
 }
 
+// TestUpdate_AC1：单人单日工时不超过 MaxDayHours 时可以保存，24 小时本身也可以。
+func TestUpdate_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+		want float64
+	}{
+		{"exactly 24 hours", map[string]float64{"张三": 24}, 24},
+		{"zero hours", map[string]float64{"张三": 0}, 0},
+		{"several workers at 24", map[string]float64{"甲": 24, "乙": 24}, 48},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatalf("Update err = %v, want nil", err)
+			}
+			if !reflect.DeepEqual(r.Crew, tt.crew) {
+				t.Fatalf("Crew = %v, want %v", r.Crew, tt.crew)
+			}
+			if got := r.TotalHours(); got != tt.want {
+				t.Fatalf("TotalHours = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestUpdate_AC2：任一工人工时超过 MaxDayHours 时返回 ErrHoursExceedDay，且原有工时不变。
+func TestUpdate_AC2(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+	}{
+		{"single worker 24.01", map[string]float64{"张三": 24.01}},
+		{"one of several over limit", map[string]float64{"甲": 8, "乙": 80}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(map[string]float64{"甲": 6, "丙": 7.5}); err != nil {
+				t.Fatalf("initial Update: %v", err)
+			}
+			before := map[string]float64{"甲": 6, "丙": 7.5}
+			err := r.Update(tt.crew)
+			if !errors.Is(err, ErrHoursExceedDay) {
+				t.Fatalf("Update err = %v, want ErrHoursExceedDay", err)
+			}
+			if !reflect.DeepEqual(r.Crew, before) {
+				t.Fatalf("Crew = %v, want unchanged %v", r.Crew, before)
+			}
+		})
+	}
+}
+
+// TestUpdate_AC2_NegativeFirst：负数与超限并存时固定返回 ErrNegativeHours，且原有工时不变。
+func TestUpdate_AC2_NegativeFirst(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+	}{
+		{"negative before exceed by name", map[string]float64{"甲": -1, "乙": 80}},
+		{"exceed before negative by name", map[string]float64{"甲": 80, "乙": -1}},
+		{"many workers mixed", map[string]float64{"甲": 25, "乙": 8, "丙": 30, "丁": -0.5, "戊": 100}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// map 遍历顺序随机，重复多次确认结果稳定。
+			for i := 0; i < 50; i++ {
+				r := NewReport("J1", day(10, 1, 0))
+				if err := r.Update(map[string]float64{"甲": 6, "丙": 7.5}); err != nil {
+					t.Fatalf("initial Update: %v", err)
+				}
+				before := map[string]float64{"甲": 6, "丙": 7.5}
+				err := r.Update(tt.crew)
+				if !errors.Is(err, ErrNegativeHours) {
+					t.Fatalf("Update err = %v, want ErrNegativeHours", err)
+				}
+				if errors.Is(err, ErrHoursExceedDay) {
+					t.Fatalf("Update err = %v, must not be ErrHoursExceedDay", err)
+				}
+				if !reflect.DeepEqual(r.Crew, before) {
+					t.Fatalf("Crew = %v, want unchanged %v", r.Crew, before)
+				}
+			}
+		})
+	}
+}
+
 func TestAppendNote(t *testing.T) {
 	tests := []struct {
 		name   string

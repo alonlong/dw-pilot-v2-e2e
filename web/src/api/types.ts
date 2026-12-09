@@ -88,6 +88,7 @@ export type ErrorCode =
   | 'already_submitted'
   | 'locked'
   | 'negative_hours'
+  | 'hours_exceed_day'
   | 'empty_note'
   | 'note_too_long'
   | 'tenant_outdated'
