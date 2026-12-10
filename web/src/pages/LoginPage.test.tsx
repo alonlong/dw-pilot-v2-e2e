@@ -17,7 +17,7 @@ describe('LoginPage', () => {
     })
     renderApp('/reports?job=J-24001')
 
-    expect(await screen.findByRole('heading', { name: '施工日报' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '施工日报 · 班组填报' })).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/login')
 
     await userEvent.type(screen.getByRole('textbox', { name: /邮箱/ }), 'field@dlpv1.test')
@@ -50,10 +50,16 @@ describe('LoginPage', () => {
     expect(calls.some((c) => c.path === '/api/login')).toBe(false)
   })
 
+  it('AC-1 登录页一级标题为「施工日报 · 班组填报」', async () => {
+    mockApi({ 'GET /api/me': apiError(401, 'unauthenticated') })
+    renderApp('/login')
+    expect(await screen.findByRole('heading', { name: '施工日报 · 班组填报' })).toBeInTheDocument()
+  })
+
   it('AC-1 shows the subtitle under the title', async () => {
     mockApi({ 'GET /api/me': apiError(401, 'unauthenticated') })
     renderApp('/login')
-    const heading = await screen.findByRole('heading', { name: '施工日报' })
+    const heading = await screen.findByRole('heading', { name: '施工日报 · 班组填报' })
     expect(screen.getByText('班组长每日填报工时与备注')).toBeInTheDocument()
     expect(heading.nextElementSibling).toHaveTextContent('班组长每日填报工时与备注')
   })
