@@ -14,6 +14,22 @@ const (
 // Roles 按固定顺序列出全部角色。
 var Roles = []Role{Admin, Manager, Field, Finance}
 
+// roleLabels 是角色到中文名的映射。
+var roleLabels = map[Role]string{
+	Admin:   "管理员",
+	Manager: "项目经理",
+	Field:   "现场",
+	Finance: "财务",
+}
+
+// Label 返回角色的中文名；未知角色返回原值。
+func (r Role) Label() string {
+	if label, ok := roleLabels[r]; ok {
+		return label
+	}
+	return string(r)
+}
+
 // Valid 报告 r 是否是已知角色。
 func (r Role) Valid() bool {
 	_, ok := permissions[r]

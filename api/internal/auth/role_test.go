@@ -25,6 +25,45 @@ func TestRoleCan(t *testing.T) {
 	}
 }
 
+func TestRoleLabel_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		role Role
+		want string
+	}{
+		{name: "admin", role: Admin, want: "管理员"},
+		{name: "manager", role: Manager, want: "项目经理"},
+		{name: "field", role: Field, want: "现场"},
+		{name: "finance", role: Finance, want: "财务"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.role.Label(); got != tt.want {
+				t.Errorf("%s.Label() = %q, want %q", tt.role, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRoleLabel_AC2(t *testing.T) {
+	tests := []struct {
+		name string
+		role Role
+		want string
+	}{
+		{name: "unknown", role: Role("x"), want: "x"},
+		{name: "empty", role: Role(""), want: ""},
+		{name: "owner", role: Role("owner"), want: "owner"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.role.Label(); got != tt.want {
+				t.Errorf("%q.Label() = %q, want %q", tt.role, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestRoleValid(t *testing.T) {
 	tests := []struct {
 		role Role
