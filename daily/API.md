@@ -6,6 +6,7 @@
 - `CrewCount`
 - `DaysLate`
 - `HoursOf`
+- `HoursOfChecked`
 - `IsLate`
 - `LatestNotes`
 - `Lock`
