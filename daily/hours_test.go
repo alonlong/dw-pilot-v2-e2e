@@ -129,6 +129,46 @@ func TestTotalHours_AC2(t *testing.T) {
 	}
 }
 
+func TestMaxHours_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+		want float64
+	}{
+		{"8、0、4.5 取 8", map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}, 8},
+		{"最大值是小数", map[string]float64{"甲": 7.5, "乙": 3}, 7.5},
+		{"只有一名工人", map[string]float64{"甲": 6}, 6},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatal(err)
+			}
+			if got := r.MaxHours(); got != tt.want {
+				t.Errorf("MaxHours() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestMaxHours_AC2(t *testing.T) {
+	tests := []struct {
+		name   string
+		report *Report
+	}{
+		{"新建日报 Crew 为空映射", NewReport("J1", day(10, 1, 0))},
+		{"零值日报 Crew 为 nil", &Report{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.report.MaxHours(); got != 0 {
+				t.Errorf("MaxHours() = %v, want 0", got)
+			}
+		})
+	}
+}
+
 func TestHoursByJob_AC3(t *testing.T) {
 	mk := func(d int, hours float64, submit, lock bool) Report {
 		r := NewReport("A", day(10, d, 0))
