@@ -150,6 +150,17 @@ func (r *Report) TotalHours() float64 {
 	return roundHours(sum)
 }
 
+// CrewCount 返回工时大于 0 的工人数（实际出工人数）。
+func (r *Report) CrewCount() int {
+	var count int
+	for _, h := range r.Crew {
+		if h > 0 {
+			count++
+		}
+	}
+	return count
+}
+
 // roundHours 把工时四舍五入到 0.01 小时，消除浮点累加的尾差。
 func roundHours(h float64) float64 {
 	return math.Round(h*100) / 100
