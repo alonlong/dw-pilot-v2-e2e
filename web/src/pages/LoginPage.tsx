@@ -78,7 +78,7 @@ export function LoginPage() {
             />
           </Field>
           <Button type="submit" loading={login.isPending}>
-            登录
+            登录并开始填报
           </Button>
         </form>
       </main>
