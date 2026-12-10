@@ -14,6 +14,8 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
+# drill F-13 (temporary): hold the preview slot longer
+RUN sleep 150
 
 FROM golang:1.25-bookworm AS go
 WORKDIR /src
