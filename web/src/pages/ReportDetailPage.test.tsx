@@ -154,6 +154,27 @@ describe('ReportDetailPage', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('已经提交过')
   })
 
+  it('AC-1 notes heading shows the count when the report has 3 notes', async () => {
+    const three = [
+      { id: 3, body: '混凝土浇筑完成', authorName: '王五', createdAt: '2026-09-02T10:00:00Z' },
+      ...notes,
+    ]
+    mockApi(routes('field', detail({ notes: three })))
+    renderApp('/reports/7')
+    const heading = await screen.findByRole('heading', { level: 2, name: '备注（3）' })
+    expect(heading.textContent).toBe('备注（3）')
+  })
+
+  it('AC-2 notes heading is plain 备注 when there are no notes', async () => {
+    mockApi(routes('field'))
+    renderApp('/reports/7')
+    await screen.findByText('还没有备注')
+    const heading = document.getElementById('notes-heading')
+    expect(heading?.tagName).toBe('H2')
+    expect(heading?.textContent).toBe('备注')
+    expect(heading?.textContent).not.toMatch(/（/)
+  })
+
   it('appends a note and checks its length', async () => {
     const { calls } = mockApi({
       ...routes('field'),
