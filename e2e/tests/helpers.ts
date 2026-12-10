@@ -46,10 +46,15 @@ export function uniqueDate(): string {
   return new Date(t).toISOString().slice(0, 10)
 }
 
+/** Logs in through the API as `role`; afterwards `request` carries the session cookie. */
+export async function loginViaAPI(request: APIRequestContext, role: Role) {
+  const res = await request.post('/api/login', { data: { email: email(role), password: requirePassword() } })
+  expect(res.ok(), await res.text()).toBe(true)
+}
+
 /** Creates a report with one crew entry through the API as the field user; returns its id. */
 export async function createReportViaAPI(request: APIRequestContext, jobId: string): Promise<number> {
-  const res = await request.post('/api/login', { data: { email: email('field'), password: requirePassword() } })
-  expect(res.ok(), await res.text()).toBe(true)
+  await loginViaAPI(request, 'field')
   const created = await request.post('/api/reports', { data: { jobId, businessDate: uniqueDate() } })
   expect(created.status(), await created.text()).toBe(201)
   const { id } = (await created.json()) as { id: number }
