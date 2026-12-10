@@ -20,6 +20,7 @@
 | `forbidden` | 403 | 角色不允许 |
 | `bad_origin` | 403 | 跨源写请求 |
 | `not_found` | 404 | 资源不存在（含其他租户的资源） |
+| `unknown_worker` | 404 | `daily.ErrUnknownWorker` |
 | `bad_request` | 400 | 参数格式错误 |
 | `already_exists` | 409 | 同一工地同一天的日报已存在 |
 | `already_submitted` | 409 | `daily.ErrAlreadySubmitted` |
