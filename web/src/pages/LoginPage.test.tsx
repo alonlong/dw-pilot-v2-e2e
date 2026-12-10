@@ -97,3 +97,4 @@ describe('LoginPage', () => {
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/reports'))
   })
 })
+
