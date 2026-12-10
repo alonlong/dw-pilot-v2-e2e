@@ -102,11 +102,7 @@ export function ReportsPage() {
             }
           />
         ) : (
-          <EmptyState
-            title="还没有日报"
-            description={allowCreate ? '新建第一份日报，开始记录工时。' : '现场人员新建日报后会显示在这里。'}
-            action={createButton}
-          />
+          <EmptyState title="暂无日报，点击右上角「新建日报」开始填报" action={createButton} />
         )
       ) : (
         <Table caption={`日报台账，共 ${reports.data.length} 份`}>
