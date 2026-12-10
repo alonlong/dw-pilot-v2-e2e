@@ -161,6 +161,17 @@ func (r *Report) CrewCount() int {
 	return count
 }
 
+// MaxHours 返回工人工时中的最大值；没有工人时为 0。
+func (r *Report) MaxHours() float64 {
+	var max float64
+	for _, h := range r.Crew {
+		if h > max {
+			max = h
+		}
+	}
+	return max
+}
+
 // roundHours 把工时四舍五入到 0.01 小时，消除浮点累加的尾差。
 func roundHours(h float64) float64 {
 	return math.Round(h*100) / 100
