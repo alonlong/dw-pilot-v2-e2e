@@ -50,6 +50,14 @@ describe('LoginPage', () => {
     expect(calls.some((c) => c.path === '/api/login')).toBe(false)
   })
 
+  it('AC-1 shows the subtitle under the title', async () => {
+    mockApi({ 'GET /api/me': apiError(401, 'unauthenticated') })
+    renderApp('/login')
+    const heading = await screen.findByRole('heading', { name: '施工日报' })
+    expect(screen.getByText('班组长每日填报工时与备注')).toBeInTheDocument()
+    expect(heading.nextElementSibling).toHaveTextContent('班组长每日填报工时与备注')
+  })
+
   it('shows a loading state while the session is checked', () => {
     mockApi({})
     // fetch never resolves within this synchronous assertion

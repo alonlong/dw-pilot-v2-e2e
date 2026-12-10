@@ -50,6 +50,7 @@ export function LoginPage() {
       <main className="flex w-full max-w-sm flex-col gap-6 rounded-lg border border-border bg-surface p-8">
         <div className="flex flex-col gap-1">
           <h1 className="text-xl font-semibold text-fg">施工日报</h1>
+          <p className="text-sm text-muted">班组长每日填报工时与备注</p>
           <p className="text-sm text-muted">用公司分配的账号登录。</p>
         </div>
         {me.isError && <Alert tone="warning">{errorMessage(me.error)}</Alert>}
