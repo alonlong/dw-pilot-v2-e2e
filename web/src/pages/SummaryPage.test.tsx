@@ -24,6 +24,26 @@ describe('SummaryPage', () => {
     expect(within(body[1]!).getByText('迟交 3 份')).toBeInTheDocument()
   })
 
+  test('AC-1 工时列和迟交份数列的表头和单元格右对齐，工地列不右对齐', async () => {
+    mockApi(routes('finance'))
+    renderApp('/summary')
+    const table = await screen.findByRole('table', { name: /按工地汇总/ })
+    const headers = within(table).getAllByRole('columnheader')
+    expect(headers).toHaveLength(3)
+    expect(headers[0]).not.toHaveClass('text-right')
+    expect(headers[1]).toHaveClass('text-right')
+    expect(headers[2]).toHaveClass('text-right')
+    const body = within(table).getAllByRole('row').slice(1)
+    expect(body).toHaveLength(2)
+    for (const row of body) {
+      const cells = within(row).getAllByRole('cell')
+      expect(cells).toHaveLength(3)
+      expect(cells[0]).not.toHaveClass('text-right')
+      expect(cells[1]).toHaveClass('text-right')
+      expect(cells[2]).toHaveClass('text-right')
+    }
+  })
+
   it('shows a loading state', async () => {
     mockApi({ ...routes('manager'), 'GET /api/summary': () => new Promise(() => {}) as never })
     renderApp('/summary')
