@@ -20,6 +20,22 @@ func (r Role) Valid() bool {
 	return ok
 }
 
+// Label 返回角色的中文名；未知角色返回原值。
+func (r Role) Label() string {
+	switch r {
+	case Admin:
+		return "管理员"
+	case Manager:
+		return "项目经理"
+	case Field:
+		return "现场"
+	case Finance:
+		return "财务"
+	default:
+		return string(r)
+	}
+}
+
 // Action 是需要授权的操作。
 type Action string
 

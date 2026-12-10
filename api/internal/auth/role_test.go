@@ -25,6 +25,18 @@ func TestRoleCan(t *testing.T) {
 	}
 }
 
+func TestRoleLabel_AC1(t *testing.T) {
+	if got := Manager.Label(); got != "项目经理" {
+		t.Errorf("Manager.Label() = %q, want %q", got, "项目经理")
+	}
+}
+
+func TestRoleLabel_AC2(t *testing.T) {
+	if got := Role("x").Label(); got != "x" {
+		t.Errorf("Role(\"x\").Label() = %q, want %q", got, "x")
+	}
+}
+
 func TestRoleValid(t *testing.T) {
 	tests := []struct {
 		role Role
