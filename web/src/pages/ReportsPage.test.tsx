@@ -10,6 +10,8 @@ const rows: ReportRow[] = [
   { id: 3, jobId: 'J-24001', jobName: '滨江一号', businessDate: '2026-09-02', status: '未提交', totalHours: 0, daysLate: 0, noteCount: 1 },
 ]
 
+const emptyHint = '暂无日报，点击右上角「新建日报」开始填报'
+
 const routes = (role: Role, reportRows: ReportRow[] = rows) => ({
   'GET /api/me': { body: meAs(role) },
   'GET /api/jobs': { body: { jobs } },
@@ -59,17 +61,25 @@ describe('ReportsPage', () => {
     expect(await screen.findByText('正在加载日报')).toBeInTheDocument()
   })
 
-  it('shows the empty state', async () => {
-    mockApi(routes('finance', []))
-    renderApp('/reports')
-    expect(await screen.findByText('还没有日报')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '新建日报' })).toBeNull()
-  })
+  test.each<Role>(['field', 'admin', 'manager', 'finance'])(
+    'AC-1 shows the getting-started hint when the register is empty (%s)',
+    async (role) => {
+      mockApi(routes(role, []))
+      renderApp('/reports')
+      expect(await screen.findByText(emptyHint)).toBeInTheDocument()
+      expect(screen.queryByText('暂无数据')).toBeNull()
+      expect(screen.queryByText('还没有日报')).toBeNull()
+      if (role === 'finance' || role === 'manager') {
+        expect(screen.queryByRole('button', { name: '新建日报' })).toBeNull()
+      }
+    },
+  )
 
   it('shows a filtered empty state that clears the filter', async () => {
     mockApi(routes('finance', []))
     renderApp('/reports?job=J-24002')
     expect(await screen.findByText('没有符合筛选条件的日报')).toBeInTheDocument()
+    expect(screen.queryByText(emptyHint)).toBeNull()
     await userEvent.click(screen.getAllByRole('button', { name: '清除筛选' })[1]!)
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/reports$/))
   })
