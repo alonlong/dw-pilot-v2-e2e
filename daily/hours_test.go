@@ -169,6 +169,53 @@ func TestMaxHours_AC2(t *testing.T) {
 	}
 }
 
+func TestMinWorkedHours_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+		want float64
+	}{
+		{"8、0、4.5 取 4.5", map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}, 4.5},
+		{"最小工时是小数", map[string]float64{"甲": 8, "乙": 2.5, "丙": 4.5}, 2.5},
+		{"只有一名出工人员", map[string]float64{"甲": 6}, 6},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatal(err)
+			}
+			if got := r.MinWorkedHours(); got != tt.want {
+				t.Errorf("MinWorkedHours() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestMinWorkedHours_AC2(t *testing.T) {
+	tests := []struct {
+		name   string
+		report *Report
+	}{
+		{"全部工时为 0", func() *Report {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(map[string]float64{"甲": 0, "乙": 0}); err != nil {
+				t.Fatal(err)
+			}
+			return r
+		}()},
+		{"零值日报 Crew 为 nil", &Report{}},
+		{"新建日报 Crew 为空映射", NewReport("J1", day(10, 1, 0))},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.report.MinWorkedHours(); got != 0 {
+				t.Errorf("MinWorkedHours() = %v, want 0", got)
+			}
+		})
+	}
+}
+
 func TestHoursOf_AC1(t *testing.T) {
 	tests := []struct {
 		name string

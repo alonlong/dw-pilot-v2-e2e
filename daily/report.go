@@ -172,6 +172,19 @@ func (r *Report) MaxHours() float64 {
 	return max
 }
 
+// MinWorkedHours 返回工时大于 0 的工人中的最小工时；没有出工人员时为 0。
+func (r *Report) MinWorkedHours() float64 {
+	var min float64
+	found := false
+	for _, h := range r.Crew {
+		if h > 0 && (!found || h < min) {
+			min = h
+			found = true
+		}
+	}
+	return min
+}
+
 // HoursOf 返回指定工人的工时；工人不在日报里时返回 0。
 func (r *Report) HoursOf(name string) float64 {
 	return r.Crew[name]

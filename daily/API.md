@@ -10,6 +10,7 @@
 - `LatestNotes`
 - `Lock`
 - `MaxHours`
+- `MinWorkedHours`
 - `Submit`
 - `Submitted`
 - `TotalHours`
