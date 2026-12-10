@@ -64,7 +64,7 @@ func TestUpdateUnlocked(t *testing.T) {
 	}
 }
 
-// TestUpdate_AC1：单人单日工时超过 MaxCountedHours 时按 MaxCountedHours 封顶后保存。
+// TestUpdate_AC1: hours over MaxCountedHours are capped to MaxCountedHours when saved.
 func TestUpdate_AC1(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -92,7 +92,7 @@ func TestUpdate_AC1(t *testing.T) {
 	}
 }
 
-// TestUpdate_AC2：任一工人工时超过 MaxCountedHours 时按 MaxCountedHours 封顶。
+// TestUpdate_AC2: any worker's hours over MaxCountedHours are capped.
 func TestUpdate_AC2(t *testing.T) {
 	tests := []struct {
 		name     string

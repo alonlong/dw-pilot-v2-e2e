@@ -129,7 +129,7 @@ func TestTotalHours_AC2(t *testing.T) {
 	}
 }
 
-// TestTotalHoursCap_AC1：单人工时超过 12 时按 12 计入总工时，不被误录的工时撑大。
+// TestTotalHoursCap_AC1: a worker's hours over 12 count as 12 in the total, so mis-entered hours do not inflate it.
 func TestTotalHoursCap_AC1(t *testing.T) {
 	tests := []struct {
 		name string

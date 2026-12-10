@@ -31,7 +31,7 @@ const MaxNoteRunes = 500
 // MaxDayHours 是单名工人在一份日报中的工时上限，单位小时。
 const MaxDayHours = 24
 
-// MaxCountedHours 是计入总工时（TotalHours）时单名工人的封顶工时，单位小时。
+// MaxCountedHours is the per-worker cap applied when counting hours in TotalHours, in hours.
 const MaxCountedHours = 12
 
 // Report 是某个工地（JobID）在某个业务日期的一份日报。
@@ -78,9 +78,11 @@ func (r *Report) Lock() {
 	r.Locked = true
 }
 
-// Update 用 crew 中的工时覆盖对应工人的工时；工时为负数时返回 ErrNegativeHours，
-// 不做任何修改。超过 MaxCountedHours 的工时会按 MaxCountedHours 封顶后写入，
-// 避免误录的工时撑大总工时。负数检查按工人姓名排序取第一个，错误信息稳定。
+// Update overwrites the workers' hours with crew. A negative hour returns
+// ErrNegativeHours and leaves the report unchanged. Hours above MaxCountedHours
+// are capped to MaxCountedHours when written, so mis-entered hours do not
+// inflate the total. Negative hours are checked first, sorted by name, so the
+// error message is stable.
 func (r *Report) Update(crew map[string]float64) error {
 	names := make([]string, 0, len(crew))
 	for name := range crew {
