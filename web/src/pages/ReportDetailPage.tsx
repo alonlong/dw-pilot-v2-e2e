@@ -325,7 +325,7 @@ function NotesSection({ report }: { report: ReportDetail }) {
   return (
     <section aria-labelledby="notes-heading" className="flex flex-col gap-3">
       <h2 id="notes-heading" className="text-lg font-semibold text-fg">
-        备注
+        {report.notes.length > 0 ? `备注（${report.notes.length}）` : '备注'}
       </h2>
       {report.can.addNote && (
         <form className="flex flex-col gap-2" onSubmit={onSubmit} noValidate>
