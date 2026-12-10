@@ -31,11 +31,11 @@ describe('ReportsPage', () => {
     expect(within(bodyRows[1]!).getByRole('link', { name: /北湖二期 2026-09-01/ })).toHaveAttribute('href', '/reports/2')
   })
 
-  test('AC-1 工地筛选框占位文字为「全部工地（可筛选）」', async () => {
+  test('AC-1 工地筛选框占位文字为「全部工地（可按工地筛选）」', async () => {
     mockApi(routes('finance'))
     renderApp('/reports')
     const combobox = await screen.findByRole('combobox', { name: '工地' })
-    expect(within(combobox).getByRole('option', { name: '全部工地（可筛选）' })).toBeInTheDocument()
+    expect(within(combobox).getByRole('option', { name: '全部工地（可按工地筛选）' })).toBeInTheDocument()
   })
 
   test('AC-2 shows the 备注 column with noteCount for each row', async () => {
