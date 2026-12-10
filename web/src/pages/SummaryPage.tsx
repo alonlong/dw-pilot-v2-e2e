@@ -25,7 +25,7 @@ export function SummaryPage() {
   if (!canViewSummary(me.role)) {
     return (
       <>
-        <PageHeader title="工时汇总" />
+        <PageHeader title="工时汇总（已提交）" />
         <Alert tone="warning" title="无权限">
           {`你的角色（${roleLabel[me.role]}）不能查看工时汇总。需要时请联系管理员。`}
         </Alert>
@@ -55,7 +55,7 @@ function Summary() {
 
   return (
     <>
-      <PageHeader title="工时汇总" description="按工地统计已提交（含已锁定）日报的总工时和迟交份数；未提交的日报不计入。" />
+      <PageHeader title="工时汇总（已提交）" description="按工地统计已提交（含已锁定）日报的总工时和迟交份数；未提交的日报不计入。" />
 
       <form
         role="search"

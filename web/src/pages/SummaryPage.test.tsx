@@ -24,6 +24,12 @@ describe('SummaryPage', () => {
     expect(within(body[1]!).getByText('迟交 3 份')).toBeInTheDocument()
   })
 
+  test('AC-1 汇总页标题为「工时汇总（已提交）」', async () => {
+    mockApi(routes('finance'))
+    renderApp('/summary')
+    await screen.findByRole('heading', { level: 1, name: '工时汇总（已提交）' })
+  })
+
   test('AC-1 工时列和迟交份数列的表头和单元格右对齐，工地列不右对齐', async () => {
     mockApi(routes('finance'))
     renderApp('/summary')
