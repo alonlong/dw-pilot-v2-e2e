@@ -166,7 +166,7 @@ describe('ReportDetailPage', () => {
   })
 
   it('AC-2 notes heading is plain 备注 when there are no notes', async () => {
-    mockApi(routes('field'))
+    mockApi(routes('field', detail({ notes: [] })))
     renderApp('/reports/7')
     const section = await screen.findByRole('region', { name: /^备注/ })
     const heading = within(section).getByRole('heading', { level: 2 })
