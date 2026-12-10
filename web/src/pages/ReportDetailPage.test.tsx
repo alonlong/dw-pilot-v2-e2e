@@ -170,4 +170,23 @@ describe('ReportDetailPage', () => {
     expect(box).toHaveValue('')
     expect(calls.find((c) => c.path === '/api/reports/7/notes')?.body).toEqual({ body: '下午下雨，停工两小时' })
   })
+
+  it('AC-1 notes heading shows the count when there are notes', async () => {
+    const three = [
+      ...notes,
+      { id: 3, body: '混凝土浇筑完成', authorName: '王五', createdAt: '2026-09-02T11:00:00Z' },
+    ]
+    mockApi(routes('field', detail({ notes: three })))
+    renderApp('/reports/7')
+    const heading = await screen.findByRole('heading', { level: 2, name: '备注（3）' })
+    expect(heading.textContent).toBe('备注（3）')
+  })
+
+  it('AC-2 notes heading has no count when there are no notes', async () => {
+    mockApi(routes('field', detail({ notes: [] })))
+    renderApp('/reports/7')
+    const heading = await screen.findByRole('heading', { level: 2, name: '备注' })
+    expect(heading.textContent).toBe('备注')
+    expect(heading.textContent).not.toContain('（')
+  })
 })
