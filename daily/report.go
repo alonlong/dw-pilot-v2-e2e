@@ -161,6 +161,29 @@ func (r *Report) CrewCount() int {
 	return count
 }
 
+// AverageHours 返回工时大于 0 的工人的平均工时（人均工时 = 出工人员总工时 / 出工人数），
+// 结果四舍五入到 0.01 小时；没有出工人员时返回 0。
+// 按工人姓名排序后累加，累加过程不取整，只在最后取整一次。
+func (r *Report) AverageHours() float64 {
+	names := make([]string, 0, len(r.Crew))
+	for name := range r.Crew {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	var sum float64
+	var count int
+	for _, name := range names {
+		if h := r.Crew[name]; h > 0 {
+			sum += h
+			count++
+		}
+	}
+	if count == 0 {
+		return 0
+	}
+	return roundHours(sum / float64(count))
+}
+
 // roundHours 把工时四舍五入到 0.01 小时，消除浮点累加的尾差。
 func roundHours(h float64) float64 {
 	return math.Round(h*100) / 100

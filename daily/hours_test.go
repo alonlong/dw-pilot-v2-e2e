@@ -129,6 +129,30 @@ func TestTotalHours_AC2(t *testing.T) {
 	}
 }
 
+func TestAverageHours_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+		want float64
+	}{
+		{"8、0、4.5 返回 6.25", map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}, 6.25},
+		{"空 Crew 为 0", map[string]float64{}, 0},
+		{"全部为 0 返回 0", map[string]float64{"甲": 0, "乙": 0}, 0},
+		{"1、1、2 保留两位小数为 1.33", map[string]float64{"甲": 1, "乙": 1, "丙": 2}, 1.33},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatal(err)
+			}
+			if got := r.AverageHours(); got != tt.want {
+				t.Errorf("AverageHours() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestHoursByJob_AC3(t *testing.T) {
 	mk := func(d int, hours float64, submit, lock bool) Report {
 		r := NewReport("A", day(10, d, 0))
