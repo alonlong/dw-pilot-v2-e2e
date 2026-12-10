@@ -340,6 +340,48 @@ func TestCrewCount_AC2(t *testing.T) {
 	}
 }
 
+// TestZeroHourCount_AC1：工时为 0 的工人计入零工时人数。
+func TestZeroHourCount_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+		want int
+	}{
+		{"mixed hours", map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}, 1},
+		{"all zero", map[string]float64{"甲": 0, "乙": 0}, 2},
+		{"none zero", map[string]float64{"甲": 8, "乙": 4.5}, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatalf("Update err = %v", err)
+			}
+			if got := r.ZeroHourCount(); got != tt.want {
+				t.Fatalf("ZeroHourCount() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestZeroHourCount_AC2：没有任何工人时返回 0，Crew 为 nil 也不 panic。
+func TestZeroHourCount_AC2(t *testing.T) {
+	tests := []struct {
+		name   string
+		report *Report
+	}{
+		{"empty crew from NewReport", NewReport("J1", day(10, 1, 0))},
+		{"nil crew", &Report{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.report.ZeroHourCount(); got != 0 {
+				t.Fatalf("ZeroHourCount() = %d, want 0", got)
+			}
+		})
+	}
+}
+
 func TestLateness(t *testing.T) {
 	tests := []struct {
 		name      string

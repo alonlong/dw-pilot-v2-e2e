@@ -161,6 +161,17 @@ func (r *Report) CrewCount() int {
 	return count
 }
 
+// ZeroHourCount 返回工时等于 0 的工人人数（登记了但工时为 0 的请假或缺勤人员）。
+func (r *Report) ZeroHourCount() int {
+	var count int
+	for _, h := range r.Crew {
+		if h == 0 {
+			count++
+		}
+	}
+	return count
+}
+
 // MaxHours 返回工人工时中的最大值；没有工人时为 0。
 func (r *Report) MaxHours() float64 {
 	var max float64
