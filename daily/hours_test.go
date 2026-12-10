@@ -169,6 +169,54 @@ func TestMaxHours_AC2(t *testing.T) {
 	}
 }
 
+func TestHoursOf_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+		who  string
+		want float64
+	}{
+		{"甲 8 乙 0 丙 4.5 取丙", map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}, "丙", 4.5},
+		{"工时为 0 返回 0", map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}, "乙", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatal(err)
+			}
+			if got := r.HoursOf(tt.who); got != tt.want {
+				t.Errorf("HoursOf(%q) = %v, want %v", tt.who, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestHoursOf_AC2(t *testing.T) {
+	tests := []struct {
+		name   string
+		report *Report
+		who    string
+	}{
+		{"用 Update 构造的日报里没有该工人", func() *Report {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}); err != nil {
+				t.Fatal(err)
+			}
+			return r
+		}(), "丁"},
+		{"nil Crew 返回 0", &Report{}, "丁"},
+		{"空映射返回 0", NewReport("J1", day(10, 1, 0)), "丁"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.report.HoursOf(tt.who); got != 0 {
+				t.Errorf("HoursOf(%q) = %v, want 0", tt.who, got)
+			}
+		})
+	}
+}
+
 func TestHoursByJob_AC3(t *testing.T) {
 	mk := func(d int, hours float64, submit, lock bool) Report {
 		r := NewReport("A", day(10, d, 0))

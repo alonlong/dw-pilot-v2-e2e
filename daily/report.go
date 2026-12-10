@@ -172,6 +172,11 @@ func (r *Report) MaxHours() float64 {
 	return max
 }
 
+// HoursOf 返回指定工人的工时；工人不在日报里时返回 0。
+func (r *Report) HoursOf(name string) float64 {
+	return r.Crew[name]
+}
+
 // roundHours 把工时四舍五入到 0.01 小时，消除浮点累加的尾差。
 func roundHours(h float64) float64 {
 	return math.Round(h*100) / 100
