@@ -4,7 +4,7 @@ import { EmptyState } from '@/ui'
 export function NotFoundPage() {
   return (
     <EmptyState
-      title="页面不存在"
+      title="页面不存在或已移动"
       description="地址可能输错了。"
       action={
         <Link to="/reports" className="text-sm font-medium text-primary underline">
