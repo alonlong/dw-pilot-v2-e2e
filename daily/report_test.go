@@ -64,16 +64,17 @@ func TestUpdateUnlocked(t *testing.T) {
 	}
 }
 
-// TestUpdate_AC1：单人单日工时不超过 MaxDayHours 时可以保存，24 小时本身也可以。
+// TestUpdate_AC1：单人单日工时超过 MaxCountedHours 时按 MaxCountedHours 封顶后保存。
 func TestUpdate_AC1(t *testing.T) {
 	tests := []struct {
-		name string
-		crew map[string]float64
-		want float64
+		name     string
+		crew     map[string]float64
+		wantCrew map[string]float64
+		want     float64
 	}{
-		{"exactly 24 hours", map[string]float64{"张三": 24}, 24},
-		{"zero hours", map[string]float64{"张三": 0}, 0},
-		{"several workers at 24", map[string]float64{"甲": 24, "乙": 24}, 48},
+		{"24 小时封顶为 12", map[string]float64{"张三": 24}, map[string]float64{"张三": 12}, 12},
+		{"zero hours", map[string]float64{"张三": 0}, map[string]float64{"张三": 0}, 0},
+		{"several workers at 24 capped", map[string]float64{"甲": 24, "乙": 24}, map[string]float64{"甲": 12, "乙": 12}, 24},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -81,8 +82,8 @@ func TestUpdate_AC1(t *testing.T) {
 			if err := r.Update(tt.crew); err != nil {
 				t.Fatalf("Update err = %v, want nil", err)
 			}
-			if !reflect.DeepEqual(r.Crew, tt.crew) {
-				t.Fatalf("Crew = %v, want %v", r.Crew, tt.crew)
+			if !reflect.DeepEqual(r.Crew, tt.wantCrew) {
+				t.Fatalf("Crew = %v, want %v", r.Crew, tt.wantCrew)
 			}
 			if got := r.TotalHours(); got != tt.want {
 				t.Fatalf("TotalHours = %v, want %v", got, tt.want)
@@ -91,28 +92,28 @@ func TestUpdate_AC1(t *testing.T) {
 	}
 }
 
-// TestUpdate_AC2：任一工人工时超过 MaxDayHours 时返回 ErrHoursExceedDay，且原有工时不变。
+// TestUpdate_AC2：任一工人工时超过 MaxCountedHours 时按 MaxCountedHours 封顶。
 func TestUpdate_AC2(t *testing.T) {
 	tests := []struct {
-		name string
-		crew map[string]float64
+		name     string
+		crew     map[string]float64
+		wantCrew map[string]float64
+		want     float64
 	}{
-		{"single worker 24.01", map[string]float64{"张三": 24.01}},
-		{"one of several over limit", map[string]float64{"甲": 8, "乙": 80}},
+		{"single worker 24.01 capped", map[string]float64{"张三": 24.01}, map[string]float64{"张三": 12}, 12},
+		{"one of several over limit", map[string]float64{"甲": 8, "乙": 80}, map[string]float64{"甲": 8, "乙": 12}, 20},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := NewReport("J1", day(10, 1, 0))
-			if err := r.Update(map[string]float64{"甲": 6, "丙": 7.5}); err != nil {
-				t.Fatalf("initial Update: %v", err)
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatalf("Update err = %v, want nil", err)
 			}
-			before := map[string]float64{"甲": 6, "丙": 7.5}
-			err := r.Update(tt.crew)
-			if !errors.Is(err, ErrHoursExceedDay) {
-				t.Fatalf("Update err = %v, want ErrHoursExceedDay", err)
+			if !reflect.DeepEqual(r.Crew, tt.wantCrew) {
+				t.Fatalf("Crew = %v, want %v", r.Crew, tt.wantCrew)
 			}
-			if !reflect.DeepEqual(r.Crew, before) {
-				t.Fatalf("Crew = %v, want unchanged %v", r.Crew, before)
+			if got := r.TotalHours(); got != tt.want {
+				t.Fatalf("TotalHours = %v, want %v", got, tt.want)
 			}
 		})
 	}

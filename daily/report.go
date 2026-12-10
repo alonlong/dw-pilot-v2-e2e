@@ -31,6 +31,9 @@ const MaxNoteRunes = 500
 // MaxDayHours 是单名工人在一份日报中的工时上限，单位小时。
 const MaxDayHours = 24
 
+// MaxCountedHours 是计入总工时（TotalHours）时单名工人的封顶工时，单位小时。
+const MaxCountedHours = 12
+
 // Report 是某个工地（JobID）在某个业务日期的一份日报。
 type Report struct {
 	// JobID 是工地/项目编号。
@@ -76,9 +79,8 @@ func (r *Report) Lock() {
 }
 
 // Update 用 crew 中的工时覆盖对应工人的工时；工时为负数时返回 ErrNegativeHours，
-// 超过 MaxDayHours 时返回 ErrHoursExceedDay，两种情况都不做任何修改。
-// 先检查全部工人有无负数，再检查有无超限，所以两者并存时固定返回 ErrNegativeHours；
-// 同类错误按工人姓名排序取第一个，错误信息稳定。
+// 不做任何修改。超过 MaxCountedHours 的工时会按 MaxCountedHours 封顶后写入，
+// 避免误录的工时撑大总工时。负数检查按工人姓名排序取第一个，错误信息稳定。
 func (r *Report) Update(crew map[string]float64) error {
 	names := make([]string, 0, len(crew))
 	for name := range crew {
@@ -90,15 +92,13 @@ func (r *Report) Update(crew map[string]float64) error {
 			return fmt.Errorf("%w: %s=%v", ErrNegativeHours, name, h)
 		}
 	}
-	for _, name := range names {
-		if h := crew[name]; h > MaxDayHours {
-			return fmt.Errorf("%w: %s=%v", ErrHoursExceedDay, name, h)
-		}
-	}
 	if r.Crew == nil {
 		r.Crew = map[string]float64{}
 	}
 	for name, h := range crew {
+		if h > MaxCountedHours {
+			h = MaxCountedHours
+		}
 		r.Crew[name] = h
 	}
 	return nil

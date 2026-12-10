@@ -129,6 +129,17 @@ func TestTotalHours_AC2(t *testing.T) {
 	}
 }
 
+// TestTotalHoursCap_AC1：单人工时超过 12 时按 12 计入总工时，不被误录的工时撑大。
+func TestTotalHoursCap_AC1(t *testing.T) {
+	r := NewReport("J1", day(10, 1, 0))
+	if err := r.Update(map[string]float64{"张三": 8, "李四": 30}); err != nil {
+		t.Fatalf("Update err = %v, want nil", err)
+	}
+	if got := r.TotalHours(); got != 20 {
+		t.Fatalf("TotalHours() = %v, want 20", got)
+	}
+}
+
 func TestMaxHours_AC1(t *testing.T) {
 	tests := []struct {
 		name string
