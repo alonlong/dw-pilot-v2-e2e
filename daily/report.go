@@ -23,7 +23,7 @@ var (
 	ErrEmptyNote = errors.New("daily: note must not be empty")
 	// ErrNoteTooLong 表示备注超过 MaxNoteRunes 个字符。
 	ErrNoteTooLong = errors.New("daily: note is too long")
-	// ErrUnknownWorker 表示查询的工人不在日报的 Crew 里。
+	// ErrUnknownWorker indicates the requested worker is not in the report's Crew.
 	ErrUnknownWorker = errors.New("daily: unknown worker")
 )
 
@@ -179,8 +179,9 @@ func (r *Report) HoursOf(name string) float64 {
 	return r.Crew[name]
 }
 
-// HoursOfChecked 返回指定工人的工时；工人不在日报里时返回 ErrUnknownWorker，
-// 工时为 0 的工人也视为存在并返回 (0, nil)。
+// HoursOfChecked returns the hours of the named worker; it returns
+// ErrUnknownWorker when the worker is not in the report. A worker with zero
+// hours is still present and returns (0, nil).
 func (r *Report) HoursOfChecked(name string) (float64, error) {
 	h, ok := r.Crew[name]
 	if !ok {
