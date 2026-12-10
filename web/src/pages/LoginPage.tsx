@@ -61,7 +61,13 @@ export function LoginPage() {
         )}
         <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
           <Field label="邮箱" error={missing.email} required>
-            <Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input
+              type="email"
+              autoComplete="username"
+              autoFocus
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </Field>
           <Field label="密码" error={missing.password} required>
             <Input

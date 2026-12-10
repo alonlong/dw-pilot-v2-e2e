@@ -58,6 +58,21 @@ describe('LoginPage', () => {
     expect(heading.nextElementSibling).toHaveTextContent('班组长每日填报工时与备注')
   })
 
+  it('AC-1 focuses the email input on load', async () => {
+    mockApi({ 'GET /api/me': apiError(401, 'unauthenticated') })
+    renderApp('/login')
+    const emailInput = await screen.findByRole('textbox', { name: /邮箱/ })
+    expect(emailInput).toBe(document.activeElement)
+  })
+
+  it('AC-2 does not focus the password input on load', async () => {
+    mockApi({ 'GET /api/me': apiError(401, 'unauthenticated') })
+    renderApp('/login')
+    await screen.findByRole('textbox', { name: /邮箱/ })
+    const passwordInput = screen.getByLabelText(/密码/)
+    expect(passwordInput).not.toBe(document.activeElement)
+  })
+
   it('shows a loading state while the session is checked', () => {
     mockApi({})
     // fetch never resolves within this synchronous assertion
