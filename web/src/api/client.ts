@@ -8,6 +8,7 @@ import type {
   ReportFilter,
   ReportRow,
   SummaryRow,
+  VersionInfo,
 } from './types'
 
 /**
@@ -75,6 +76,7 @@ export const api = {
   login: (email: string, password: string) => request<Me>('POST', '/api/login', { email, password }),
   logout: () => request<void>('POST', '/api/logout'),
   me: () => request<Me>('GET', '/api/me'),
+  version: () => request<VersionInfo>('GET', '/api/version'),
   jobs: () => request<{ jobs: Job[] }>('GET', '/api/jobs').then((r) => r.jobs),
   reports: (f: ReportFilter = {}) =>
     request<{ rows: ReportRow[] }>('GET', `/api/reports${query({ job: f.job, from: f.from, to: f.to })}`).then((r) => r.rows),

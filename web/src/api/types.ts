@@ -93,6 +93,11 @@ export type ErrorCode =
   | 'note_too_long'
   | 'tenant_outdated'
 
+/** GET /api/version (docs/api.md): the build's git sha, or "dev" for local builds. */
+export interface VersionInfo {
+  sha: string
+}
+
 export interface ErrorBody {
   error: { code: string; message: string }
 }
