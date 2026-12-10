@@ -69,7 +69,7 @@ export function ReportsPage() {
           <Select
             value={filter.job ?? ''}
             onChange={(e) => setFilter('job', e.target.value)}
-            placeholder="全部工地（可按工地筛选）"
+            placeholder="全部工地（可筛选）"
             options={(jobs.data ?? []).map((j) => ({ value: j.id, label: `${j.name}（${j.id}）` }))}
           />
         </Field>
