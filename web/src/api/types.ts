@@ -14,6 +14,11 @@ export interface Me {
   tenantName: string
 }
 
+/** GET /api/version: the build's git sha (or "dev"). */
+export interface Version {
+  sha: string
+}
+
 export interface Job {
   id: string
   name: string
