@@ -23,6 +23,8 @@ var (
 	ErrEmptyNote = errors.New("daily: note must not be empty")
 	// ErrNoteTooLong 表示备注超过 MaxNoteRunes 个字符。
 	ErrNoteTooLong = errors.New("daily: note is too long")
+	// ErrUnknownWorker 表示查询的工人不在日报的 Crew 里。
+	ErrUnknownWorker = errors.New("daily: unknown worker")
 )
 
 // MaxNoteRunes 是单条备注允许的最大字符（rune）数。
@@ -175,6 +177,16 @@ func (r *Report) MaxHours() float64 {
 // HoursOf 返回指定工人的工时；工人不在日报里时返回 0。
 func (r *Report) HoursOf(name string) float64 {
 	return r.Crew[name]
+}
+
+// HoursOfChecked 返回指定工人的工时；工人不在日报里时返回 ErrUnknownWorker，
+// 工时为 0 的工人也视为存在并返回 (0, nil)。
+func (r *Report) HoursOfChecked(name string) (float64, error) {
+	h, ok := r.Crew[name]
+	if !ok {
+		return 0, ErrUnknownWorker
+	}
+	return h, nil
 }
 
 // roundHours 把工时四舍五入到 0.01 小时，消除浮点累加的尾差。

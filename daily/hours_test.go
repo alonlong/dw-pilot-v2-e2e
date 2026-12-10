@@ -1,6 +1,9 @@
 package daily
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestRegisterTotalHours(t *testing.T) {
 	a := NewReport("J1", day(10, 1, 0))
@@ -187,6 +190,62 @@ func TestHoursOf_AC1(t *testing.T) {
 			}
 			if got := r.HoursOf(tt.who); got != tt.want {
 				t.Errorf("HoursOf(%q) = %v, want %v", tt.who, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestHoursOfChecked_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+		who  string
+		want float64
+	}{
+		{"甲 8 乙 0 丙 4.5 取丙", map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}, "丙", 4.5},
+		{"工时为 0 也视为存在", map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}, "乙", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatal(err)
+			}
+			got, err := r.HoursOfChecked(tt.who)
+			if err != nil {
+				t.Fatalf("HoursOfChecked(%q) 返回错误 %v，want nil", tt.who, err)
+			}
+			if got != tt.want {
+				t.Errorf("HoursOfChecked(%q) = %v, want %v", tt.who, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestHoursOfChecked_AC2(t *testing.T) {
+	tests := []struct {
+		name   string
+		report *Report
+		who    string
+	}{
+		{"用 Update 构造的日报里没有该工人", func() *Report {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}); err != nil {
+				t.Fatal(err)
+			}
+			return r
+		}(), "丁"},
+		{"nil Crew 返回 ErrUnknownWorker", &Report{}, "丁"},
+		{"空映射返回 ErrUnknownWorker", NewReport("J1", day(10, 1, 0)), "丁"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := tt.report.HoursOfChecked(tt.who)
+			if !errors.Is(err, ErrUnknownWorker) {
+				t.Fatalf("HoursOfChecked(%q) 错误 = %v，want ErrUnknownWorker", tt.who, err)
+			}
+			if got != 0 {
+				t.Errorf("HoursOfChecked(%q) = %v, want 0", tt.who, got)
 			}
 		})
 	}
