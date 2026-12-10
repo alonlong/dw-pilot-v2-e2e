@@ -22,7 +22,7 @@ describe('LoginPage', () => {
 
     await userEvent.type(screen.getByRole('textbox', { name: /邮箱/ }), 'field@dlpv1.test')
     await userEvent.type(screen.getByLabelText(/密码/), 'secret')
-    await userEvent.click(screen.getByRole('button', { name: '登录' }))
+    await userEvent.click(screen.getByRole('button', { name: '登录并开始填报' }))
 
     expect(await screen.findByRole('heading', { name: '日报台账' })).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/reports?job=J-24001')
@@ -37,14 +37,14 @@ describe('LoginPage', () => {
     renderApp('/login')
     await userEvent.type(await screen.findByRole('textbox', { name: /邮箱/ }), 'x@y.test')
     await userEvent.type(screen.getByLabelText(/密码/), 'wrong')
-    await userEvent.click(screen.getByRole('button', { name: '登录' }))
+    await userEvent.click(screen.getByRole('button', { name: '登录并开始填报' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('邮箱或密码错误')
   })
 
   it('validates empty fields without calling the API', async () => {
     const { calls } = mockApi({ 'GET /api/me': apiError(401, 'unauthenticated') })
     renderApp('/login')
-    await userEvent.click(await screen.findByRole('button', { name: '登录' }))
+    await userEvent.click(await screen.findByRole('button', { name: '登录并开始填报' }))
     expect(screen.getByText('请输入邮箱')).toBeInTheDocument()
     expect(screen.getByText('请输入密码')).toBeInTheDocument()
     expect(calls.some((c) => c.path === '/api/login')).toBe(false)
@@ -73,6 +73,13 @@ describe('LoginPage', () => {
     expect(passwordInput).not.toBe(document.activeElement)
   })
 
+  it('AC-1 shows the submit button labelled 登录并开始填报', async () => {
+    mockApi({ 'GET /api/me': apiError(401, 'unauthenticated') })
+    renderApp('/login')
+    expect(await screen.findByRole('button', { name: '登录并开始填报' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '登录' })).toBeNull()
+  })
+
   it('shows a loading state while the session is checked', () => {
     mockApi({})
     // fetch never resolves within this synchronous assertion
@@ -90,3 +97,4 @@ describe('LoginPage', () => {
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/reports'))
   })
 })
+
