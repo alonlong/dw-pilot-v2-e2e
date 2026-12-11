@@ -3,6 +3,8 @@ package daily
 import (
 	"errors"
 	"reflect"
+	"slices"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -335,6 +337,61 @@ func TestCrewCount_AC2(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := tt.report.CrewCount(); got != 0 {
 				t.Fatalf("CrewCount() = %d, want 0", got)
+			}
+		})
+	}
+}
+
+// TestWorkerNames_AC1：返回全部登记工人的姓名（含工时为 0 的工人），按 sort.Strings 升序。
+func TestWorkerNames_AC1(t *testing.T) {
+	tests := []struct {
+		name  string
+		crew  map[string]float64
+		names []string // 期望的姓名，未排序
+	}{
+		{"8、0、4.5 三名工人", map[string]float64{"甲": 8, "乙": 0, "丙": 4.5}, []string{"丙", "乙", "甲"}},
+		{"只有一名工人", map[string]float64{"张三": 8}, []string{"张三"}},
+		{"拉丁字母姓名", map[string]float64{"Charlie": 1, "alice": 2, "Bob": 0}, []string{"alice", "Bob", "Charlie"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatalf("Update err = %v", err)
+			}
+			want := append([]string(nil), tt.names...)
+			sort.Strings(want)
+			got := r.WorkerNames()
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("WorkerNames() = %v, want %v", got, want)
+			}
+			for name, h := range tt.crew {
+				if h == 0 && !slices.Contains(got, name) {
+					t.Fatalf("WorkerNames() = %v, missing zero-hour worker %q", got, name)
+				}
+			}
+		})
+	}
+}
+
+// TestWorkerNames_AC2：没有任何工人时返回长度为 0 的非 nil 切片；Crew 为 nil 或接收者为 nil 也不 panic。
+func TestWorkerNames_AC2(t *testing.T) {
+	tests := []struct {
+		name   string
+		report *Report
+	}{
+		{"新建日报 Crew 为空映射", NewReport("J1", day(10, 1, 0))},
+		{"零值日报 Crew 为 nil", &Report{}},
+		{"nil 接收者", (*Report)(nil)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := tt.report.WorkerNames()
+			if len(got) != 0 {
+				t.Fatalf("len(WorkerNames()) = %d, want 0", len(got))
+			}
+			if got == nil {
+				t.Fatal("WorkerNames() = nil, want empty non-nil slice")
 			}
 		})
 	}
