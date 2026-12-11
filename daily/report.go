@@ -19,7 +19,7 @@ var (
 	ErrNegativeHours = errors.New("daily: crew hours must not be negative")
 	// ErrHoursExceedDay 表示单名工人的工时超过 MaxDayHours。
 	ErrHoursExceedDay = fmt.Errorf("daily: crew hours must not exceed %v per day", MaxDayHours)
-	// ErrUnknownWorker 表示日报里没有登记该工人。
+	// 表示日报里没有登记该工人。
 	ErrUnknownWorker = errors.New("daily: worker not found")
 	// ErrEmptyNote 表示备注内容为空。
 	ErrEmptyNote = errors.New("daily: note must not be empty")
@@ -179,8 +179,8 @@ func (r *Report) HoursOf(name string) float64 {
 	return r.Crew[name]
 }
 
-// HoursOfChecked 返回指定工人的工时；工人不在日报里时返回 ErrUnknownWorker。
-// 与 HoursOf 的区别在于能区分「在册但工时为 0」与「不在日报」。
+// 返回指定工人的工时；工人不在日报里时返回未登记工人的错误。
+// 它能区分「在册但工时为 0」与「不在日报」两种情况。
 func (r *Report) HoursOfChecked(name string) (float64, error) {
 	h, ok := r.Crew[name]
 	if !ok {
