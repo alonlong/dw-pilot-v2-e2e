@@ -31,6 +31,9 @@ const MaxNoteRunes = 500
 // MaxDayHours 是单名工人在一份日报中的工时上限，单位小时。
 const MaxDayHours = 24
 
+// OvertimeThresholdHours 是加班的工时阈值，单位小时；工时严格大于这个值才算加班。
+const OvertimeThresholdHours = 8
+
 // Report 是某个工地（JobID）在某个业务日期的一份日报。
 type Report struct {
 	// JobID 是工地/项目编号。
@@ -189,6 +192,21 @@ func (r *Report) WorkerNames() []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+// OvertimeCount 返回工时大于 OvertimeThresholdHours 的工人人数（加班人数），正好 8 小时不算加班。
+// 没有工人或接收者为 nil 时返回 0。
+func (r *Report) OvertimeCount() int {
+	if r == nil {
+		return 0
+	}
+	var count int
+	for _, h := range r.Crew {
+		if h > OvertimeThresholdHours {
+			count++
+		}
+	}
+	return count
 }
 
 // roundHours 把工时四舍五入到 0.01 小时，消除浮点累加的尾差。

@@ -397,6 +397,50 @@ func TestWorkerNames_AC2(t *testing.T) {
 	}
 }
 
+// TestOvertimeCount_AC1：工时严格大于 OvertimeThresholdHours（8 小时）的工人才计入加班人数。
+func TestOvertimeCount_AC1(t *testing.T) {
+	tests := []struct {
+		name string
+		crew map[string]float64
+		want int
+	}{
+		{"8、10、9.5 三名工人", map[string]float64{"甲": 8, "乙": 10, "丙": 9.5}, 2},
+		{"正好 8 小时不算加班", map[string]float64{"甲": 8, "乙": 8.01}, 1},
+		{"全部不超过 8 小时", map[string]float64{"甲": 8, "乙": 0}, 0},
+		{"工时上限 24 小时", map[string]float64{"甲": 24}, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewReport("J1", day(10, 1, 0))
+			if err := r.Update(tt.crew); err != nil {
+				t.Fatalf("Update err = %v", err)
+			}
+			if got := r.OvertimeCount(); got != tt.want {
+				t.Fatalf("OvertimeCount() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestOvertimeCount_AC2：没有任何工人时返回 0；Crew 为 nil 或接收者为 nil 也不 panic。
+func TestOvertimeCount_AC2(t *testing.T) {
+	tests := []struct {
+		name   string
+		report *Report
+	}{
+		{"新建日报 Crew 为空映射", NewReport("J1", day(10, 1, 0))},
+		{"零值日报 Crew 为 nil", &Report{}},
+		{"nil 接收者", (*Report)(nil)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.report.OvertimeCount(); got != 0 {
+				t.Fatalf("OvertimeCount() = %d, want 0", got)
+			}
+		})
+	}
+}
+
 func TestLateness(t *testing.T) {
 	tests := []struct {
 		name      string
