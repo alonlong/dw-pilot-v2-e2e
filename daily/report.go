@@ -177,6 +177,20 @@ func (r *Report) HoursOf(name string) float64 {
 	return r.Crew[name]
 }
 
+// WorkerNames 返回日报里登记的全部工人姓名（包括工时为 0 的工人），按 sort.Strings 升序排列。
+// 没有工人或接收者为 nil 时返回空切片而不是 nil。
+func (r *Report) WorkerNames() []string {
+	if r == nil {
+		return []string{}
+	}
+	names := make([]string, 0, len(r.Crew))
+	for name := range r.Crew {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
 // roundHours 把工时四舍五入到 0.01 小时，消除浮点累加的尾差。
 func roundHours(h float64) float64 {
 	return math.Round(h*100) / 100
